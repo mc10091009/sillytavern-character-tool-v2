@@ -1,0 +1,173 @@
+/* 雲端同步 UI 樣式 */
+
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.modal-content {
+    background-color: var(--bg-color, #fff);
+    color: var(--text-color, #333);
+    margin: 5% auto;
+    padding: 30px;
+    border-radius: 10px;
+    width: 90%;
+    max-width: 600px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.modal-content h2 {
+    margin-top: 0;
+    color: var(--primary-color, #007bff);
+}
+
+.close {
+    color: #aaa;
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.close:hover,
+.close:focus {
+    color: #000;
+}
+
+.sync-status {
+    background: var(--card-bg, #f8f9fa);
+    padding: 20px;
+    border-radius: 8px;
+    margin: 20px 0;
+}
+
+.status-item {
+    margin: 10px 0;
+    padding: 10px;
+    border-left: 3px solid var(--primary-color, #007bff);
+}
+
+.sync-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 20px 0;
+}
+
+.btn {
+    flex: 1;
+    min-width: 120px;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.3s;
+}
+
+.btn i {
+    margin-right: 5px;
+}
+
+.btn-primary {
+    background: #007bff;
+    color: white;
+}
+
+.btn-primary:hover {
+    background: #0056b3;
+}
+
+.btn-success {
+    background: #28a745;
+    color: white;
+}
+
+.btn-success:hover {
+    background: #218838;
+}
+
+.btn-info {
+    background: #17a2b8;
+    color: white;
+}
+
+.btn-info:hover {
+    background: #138496;
+}
+
+.btn-danger {
+    background: #dc3545;
+    color: white;
+}
+
+.btn-danger:hover {
+    background: #c82333;
+}
+
+.sync-log {
+    max-height: 200px;
+    overflow-y: auto;
+    background: var(--card-bg, #f8f9fa);
+    padding: 15px;
+    border-radius: 8px;
+    font-family: monospace;
+    font-size: 13px;
+}
+
+.log-entry {
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.log-entry:last-child {
+    border-bottom: none;
+}
+
+.log-info {
+    color: #17a2b8;
+}
+
+.log-success {
+    color: #28a745;
+}
+
+.log-error {
+    color: #dc3545;
+}
+
+/* 深色模式（默認） */
+html:not(.light-theme) .modal-content {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+}
+
+html:not(.light-theme) .sync-status,
+html:not(.light-theme) .sync-log {
+    background: #1a1a1a;
+}
+
+html:not(.light-theme) .close:hover {
+    color: #fff;
+}
+
+/* 亮色模式 */
+html.light-theme .modal-content {
+    background-color: #ffffff;
+    color: #1a1a1a;
+}
+
+html.light-theme .sync-status,
+html.light-theme .sync-log {
+    background: #f8f9fa;
+}
+
+html.light-theme .close:hover {
+    color: #000;
+}

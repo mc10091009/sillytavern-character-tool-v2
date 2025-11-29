@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+
+# Flask
+flask_session/
+instance/
+
+# 數據庫
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# 日誌
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# 備份文件
+*.bak
+*.backup

@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<script>
+// 立即應用主題，避免閃爍 - 必須在最前面
+(function() {
+    try {
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        if (savedTheme === 'light') {
+            document.documentElement.className = 'light-theme';
+        }
+    } catch(e) {}
+})();
+</script>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#181818">
+    <title>SillyTavern 角色卡编辑器</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='theme-handler.js') }}"></script>
+    <script src="{{ url_for('static', filename='storage-manager.js') }}"></script>
+</head>
+
+<body>
+    <!-- 頂部導航欄 -->
+    <nav class="top-nav">
+        <div class="nav-container">
+            <div class="nav-tabs">
+                <a href="/" class="nav-tab">
+                    🏠 首頁
+                </a>
+                <a href="/character-editor" class="nav-tab active">
+                    🎭 編輯器
+                </a>
+                <a href="/lorebook" class="nav-tab">
+                    📚 世界書
+                </a>
+                <a href="/regex" class="nav-tab">
+                    🔧 正則
+                </a>
+            </div>
+            <div class="nav-actions">
+                <button id="saveLocalBtn" class="nav-btn nav-btn-save" title="保存到瀏覽器">
+                    <span class="btn-icon">💾</span>
+                    <span class="btn-text">Save</span>
+                </button>
+                <button id="loadLocalBtn" class="nav-btn nav-btn-load" title="從瀏覽器加載">
+                    <span class="btn-icon">📂</span>
+                    <span class="btn-text">Load</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <header>
+            <h1>🎭 SillyTavern 角色卡编辑器</h1>
+        </header>
+        
+        <script>
+            // 如果在 iframe 中，隐藏返回主页链接
+            if (window.self !== window.top) {
+                const backLink = document.getElementById('backToHome');
+                if (backLink) {
+                    backLink.style.display = 'none';
+                }
+            }
+        </script>
+
+        <div class="main-content">
+            <div class="editor-panel">
+                <h2>角色信息</h2>
+
+                <div class="form-group">
+                    <label for="name">角色名称 *</label>
+                    <input type="text" id="name" placeholder="输入角色名称">
+                </div>
+
+                <div class="form-group">
+                    <label for="description">角色描述</label>
+                    <textarea id="description" rows="4"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="first_mes">第一条消息（主要开场白）</label>
+                    <textarea id="first_mes" rows="4" placeholder="角色的开场白"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>备用开场白</label>
+                    <button type="button" class="btn btn-secondary" onclick="addAlternateGreeting()"
+                        style="width: 100%; margin-bottom: 10px;">➕ 添加备用开场白</button>
+                    <div id="alternateGreetingsList" style="display: flex; flex-direction: column; gap: 10px;">
+                        <!-- 备用开场白列表 -->
+                    </div>
+                    <div class="help-text">提供多个不同的开场白选项</div>
+                </div>
+
+                <!-- 进阶定义 -->
+                <div class="form-group collapsible-section major-section">
+                    <label class="collapsible-header" onclick="toggleSection(this, event)">
+                        <span class="toggle-icon">▼</span> 进阶定义
+                    </label>
+                    <div class="collapsible-content">
+                        <div class="form-group">
+                            <label for="personality">性格特点</label>
+                            <textarea id="personality" rows="4" placeholder="描述角色的性格、行为方式"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="scenario">场景设定</label>
+                            <textarea id="scenario" rows="4" placeholder="角色所处的场景或背景故事"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="mes_example">对话示例</label>
+                            <textarea id="mes_example" rows="6"
+                                placeholder="{{user}}: 你好！&#10;{{char}}: 你好呀！很高兴见到你。"></textarea>
+                        </div>
+
+                        <!-- 创作者的中继资料 -->
+                        <div class="form-group collapsible-section sub-section">
+                            <label class="collapsible-header" onclick="toggleSection(this, event)">
+                                <span class="toggle-icon">▼</span> 创作者的中继资料（不会与 AI 提示词一起传送）
+                            </label>
+                            <div class="collapsible-content">
+                                <div class="info-box">
+                                    <p>此处所有内容均为选填。这些信息不会与 AI 提示词一起传送，仅用于角色卡的管理和说明。</p>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="creator">创建者</label>
+                                    <input type="text" id="creator" placeholder="角色卡创建者名称">
+                                    <div class="help-text">标注角色卡的创建者</div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="character_version">角色版本</label>
+                                    <input type="text" id="character_version" placeholder="例如：1.0, v2.5">
+                                    <div class="help-text">角色卡的版本号</div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="tags">标签</label>
+                                    <input type="text" id="tags" placeholder="用逗号分隔，例如：奇幻, 女性, 魔法师">
+                                    <div class="help-text">用于分类和搜索角色</div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="creator_notes">创建者备注</label>
+                                    <textarea id="creator_notes" rows="3" placeholder="给其他用户的备注说明，例如使用建议、角色背景等"></textarea>
+                                    <div class="help-text">对角色卡的额外说明</div>
+                                </div>
+
+                                <div class="form-group collapsible-section">
+                                    <label for="system_prompt" class="collapsible-header" onclick="toggleSection(this, event)">
+                                        <span class="toggle-icon">▼</span> 系统提示词
+                                    </label>
+                                    <div class="collapsible-content">
+                                        <textarea id="system_prompt" rows="4" placeholder="自定义系统提示词，会在对话开始时发送给 AI"></textarea>
+                                        <div class="help-text">高级功能：自定义 AI 的行为方式</div>
+                                    </div>
+                                </div>
+
+                                <div class="form-group collapsible-section">
+                                    <label for="post_history_instructions" class="collapsible-header" onclick="toggleSection(this, event)">
+                                        <span class="toggle-icon">▼</span> 历史后指令
+                                    </label>
+                                    <div class="collapsible-content">
+                                        <textarea id="post_history_instructions" rows="3" placeholder="在对话历史之后插入的指令"></textarea>
+                                        <div class="help-text">高级功能：在每次回复前插入的额外指令</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="avatar">角色头像</label>
+                    <input type="file" id="avatar" accept="image/*">
+                    <div id="avatar-preview"></div>
+                </div>
+
+                <div class="form-group">
+                    <button id="worldBookBtn" class="btn btn-secondary" style="width: 100%; margin-bottom: 10px;">📚
+                        编辑世界书</button>
+                </div>
+
+                <div class="form-group">
+                    <button id="openRegexEditorBtn" class="btn btn-secondary"
+                        style="width: 100%; margin-bottom: 10px;">🔧 正则表达式工具</button>
+                </div>
+
+                <div class="form-group">
+                    <button id="regexScriptsBtn" class="btn btn-secondary" style="width: 100%; margin-bottom: 10px;">📜
+                        正则脚本管理</button>
+                </div>
+
+                <!-- Save/Load 按鈕已移至頂部導航欄 -->
+
+                <div class="button-group">
+                    <button id="exportBtn" class="btn btn-primary">📥 导出 PNG</button>
+                    <button id="exportJsonBtn" class="btn btn-primary">📥 导出 JSON</button>
+                </div>
+                <div class="button-group">
+                    <button id="importBtn" class="btn btn-secondary">📤 导入角色卡</button>
+                    <button id="clearBtn" class="btn btn-danger">🗑️ 清空</button>
+                </div>
+                <input type="file" id="importFile" accept=".png" style="display: none;">
+            </div>
+
+            <div class="preview-panel">
+                <h2>预览</h2>
+                <div class="character-card">
+                    <div class="card-avatar" id="previewAvatar">
+                        <span class="placeholder-text">暂无头像</span>
+                    </div>
+                    <div class="card-info">
+                        <h3 id="previewName">角色名称</h3>
+                        <div class="info-section">
+                            <strong>描述：</strong>
+                            <p id="previewDescription">暂无描述</p>
+                        </div>
+                        <div class="info-section">
+                            <strong>性格：</strong>
+                            <p id="previewPersonality">暂无性格描述</p>
+                        </div>
+                        <div class="info-section">
+                            <strong>场景：</strong>
+                            <p id="previewScenario">暂无场景设定</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 世界书编辑器模态框 -->
+    <div id="worldBookModal" class="modal">
+        <div class="modal-content worldbook-modal">
+            <div class="modal-header worldbook-header">
+                <div>
+                    <p class="modal-eyebrow">WORLD BOOK WORKSPACE</p>
+                    <h2>📚 世界书编辑器</h2>
+                    <p class="modal-subtitle">集中管理触发关键词、背景设定与提示词，让角色信息与世界观保持一致</p>
+                </div>
+                <span class="close">&times;</span>
+            </div>
+            <div class="worldbook-toolbar">
+                <div class="toolbar-field">
+                    <label for="lorebookName">世界书名称</label>
+                    <input type="text" id="lorebookName" placeholder="为这个世界书命名...">
+                </div>
+                <div class="toolbar-actions">
+                    <div class="search-field">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="searchEntry" class="search-input" placeholder="搜索条目、关键词或内容">
+                    </div>
+                    <button id="addEntryBtn" class="btn btn-primary">➕ 新增条目</button>
+                </div>
+            </div>
+            <div class="worldbook-meta-grid">
+                <div class="meta-card">
+                    <span class="meta-label">总条目</span>
+                    <strong id="entryCount">0</strong>
+                    <p class="meta-hint">所有世界书条目数量</p>
+                </div>
+                <div class="meta-card">
+                    <span class="meta-label">已启用</span>
+                    <strong id="enabledCount">0</strong>
+                    <p class="meta-hint">当前正在使用的条目</p>
+                </div>
+            </div>
+            <div id="entriesList" class="worldbook-entries">
+                <div class="worldbook-empty-state">
+                    <div class="empty-icon">🗂️</div>
+                    <p class="empty-title">还没有世界书条目</p>
+                    <p class="hint">点击「新增条目」开始记录世界观、提示词与背景细节</p>
+                </div>
+            </div>
+            <div class="modal-footer worldbook-footer">
+                <span class="footer-hint">使用上下箭头调整顺序，或通过启用开关快速控制条目</span>
+                <button id="closeModalBtn" class="btn btn-secondary">关闭</button>
+            </div>
+        </div>
+    </div>
+
+<!-- 正则脚本管理模态框 -->
+    <div id="regexScriptsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📜 正则表达式脚本</h2>
+                <span class="close close-regex-scripts">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="worldbook-controls">
+                    <button id="addRegexScriptBtn" class="btn btn-primary">➕ 添加脚本</button>
+                    <div class="worldbook-info">
+                        <span>共 <strong id="regexScriptCount">0</strong> 个脚本</span>
+                    </div>
+                </div>
+
+                <div class="info-callout">
+                    <strong>💡 什么是正则脚本？</strong><br>
+                    正则脚本可以在发送给 AI 之前自动查找和替换文本内容。<br>
+                    例如：隐藏状态栏、替换特定标记、格式化文本等。
+                </div>
+
+                <div id="regexScriptsList" class="entries-list">
+                    <div class="empty-state">
+                        <p>暂无正则脚本</p>
+                        <p class="hint">正则脚本用于在发送给 AI 之前对文本进行查找和替换</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary close-regex-scripts">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 正则表达式编辑器模态框 -->
+    <div id="regexEditorModal" class="modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <h2>🔧 正则表达式编辑器</h2>
+                <span class="close close-regex">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>
+                        正则表达式 (Regex)
+                        <button class="btn-small" onclick="showRegexHelp()"
+                            style="margin-left: 10px; padding: 4px 10px;">❓ 帮助</button>
+                    </label>
+                    <input type="text" id="regexPattern" placeholder="例如：\b(魔法|法术)\b"
+                        style="font-family: 'Courier New', monospace;">
+                    <div class="help-text">输入正则表达式模式来匹配文本</div>
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="regexCaseSensitive">
+                        区分大小写 (Case Sensitive)
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label>测试文本</label>
+                    <textarea id="regexTestText" rows="4" placeholder="输入测试文本，看看正则表达式是否匹配..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <button class="btn btn-primary" onclick="testRegex()">🧪 测试匹配</button>
+                </div>
+
+                <div id="regexResult" class="regex-result-container" style="display: none;">
+                    <div class="regex-result-wrapper">
+                        <strong>测试结果：</strong>
+                        <div id="regexResultText"></div>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-top: 30px; padding-top: 20px; border-top: 2px solid #e0e0e0;">
+                    <label>常用正则表达式示例</label>
+                    <div style="display: grid; gap: 10px; margin-top: 10px;">
+                        <button class="btn-small" onclick="insertRegexExample('\\b{{char}}\\b')"
+                            style="text-align: left; padding: 10px;">
+                            <strong>\b{{char}}\b</strong> - 匹配角色名称（单词边界）
+                        </button>
+                        <button class="btn-small" onclick="insertRegexExample('\\b(魔法|法术|咒语)\\b')"
+                            style="text-align: left; padding: 10px;">
+                            <strong>\b(魔法|法术|咒语)\b</strong> - 匹配多个关键词之一
+                        </button>
+                        <button class="btn-small" onclick="insertRegexExample('^你好')"
+                            style="text-align: left; padding: 10px;">
+                            <strong>^你好</strong> - 匹配以"你好"开头的文本
+                        </button>
+                        <button class="btn-small" onclick="insertRegexExample('再见$')"
+                            style="text-align: left; padding: 10px;">
+                            <strong>再见$</strong> - 匹配以"再见"结尾的文本
+                        </button>
+                        <button class="btn-small" onclick="insertRegexExample('\\d+')"
+                            style="text-align: left; padding: 10px;">
+                            <strong>\d+</strong> - 匹配一个或多个数字
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary close-regex">关闭</button>
+            </div>
+        </div>
+    </div>
+
+
+
+    <script>
+        // 折叠/展开功能 - 必须在 HTML 解析前定义
+        window.toggleSection = function(headerElement, event) {
+            console.log('toggleSection 被调用', headerElement);
+            
+            // 阻止事件冒泡，避免嵌套折叠区域互相干扰
+            if (event) {
+                event.stopPropagation();
+                event.preventDefault();
+            }
+            
+            const section = headerElement.closest('.collapsible-section');
+            console.log('找到的 section:', section);
+            
+            if (section) {
+                const wasCollapsed = section.classList.contains('collapsed');
+                section.classList.toggle('collapsed');
+                console.log('切换状态:', wasCollapsed ? '展开' : '收起');
+            } else {
+                console.error('未找到 .collapsible-section 父元素');
+            }
+        };
+        
+        // 確保 DOM 完全加載後再執行
+        console.log('=== character-editor.html 初始化 ===');
+        console.log('DOM 加載狀態:', document.readyState);
+        console.log('當前 URL:', window.location.href);
+        
+        // 檢查關鍵元素是否存在
+        window.addEventListener('DOMContentLoaded', function() {
+            console.log('DOMContentLoaded 事件觸發');
+            const criticalElements = [
+                'name', 'exportBtn', 'exportJsonBtn', 'importBtn', 
+                'worldBookBtn', 'previewName'
+            ];
+            
+            criticalElements.forEach(id => {
+                const element = document.getElementById(id);
+                console.log(`元素 #${id}:`, element ? '✓ 存在' : '✗ 不存在');
+            });
+            
+            // 页面加载时，默认折叠所有可折叠区域
+            console.log('=== 初始化折叠区域 ===');
+            const collapsibleSections = document.querySelectorAll('.collapsible-section');
+            console.log('找到', collapsibleSections.length, '个折叠区域');
+            
+            collapsibleSections.forEach((section, index) => {
+                section.classList.add('collapsed');
+                console.log(`区域 ${index + 1} 已设置为折叠状态`);
+            });
+        });
+        
+        // 捕獲全局錯誤
+        window.addEventListener('error', function(e) {
+            console.error('全局錯誤:', e.message, e.filename, e.lineno, e.colno);
+        });
+        
+        window.addEventListener('unhandledrejection', function(e) {
+            console.error('未處理的 Promise 拒絕:', e.reason);
+        });
+        
+        // 直接修復：為正則編輯器按鈕添加事件監聽器
+        console.log('=== 添加正則編輯器按鈕監聽器 ===');
+        document.addEventListener('DOMContentLoaded', function() {
+            const btn = document.getElementById('openRegexEditorBtn');
+            const modal = document.getElementById('regexEditorModal');
+            
+            console.log('按鈕:', btn);
+            console.log('模態框:', modal);
+            
+            if (btn && modal) {
+                console.log('✓ 添加點擊事件');
+                btn.addEventListener('click', function() {
+                    console.log('✓ 按鈕被點擊，打開模態框');
+                    modal.style.display = 'block';
+                });
+                
+                // 添加關閉功能
+                const closeBtns = modal.querySelectorAll('.close-regex');
+                closeBtns.forEach(function(closeBtn) {
+                    closeBtn.addEventListener('click', function() {
+                        modal.style.display = 'none';
+                    });
+                });
+                
+                // 點擊外部關閉
+                window.addEventListener('click', function(e) {
+                    if (e.target === modal) {
+                        modal.style.display = 'none';
+                    }
+                });
+            } else {
+                console.error('✗ 找不到按鈕或模態框');
+            }
+            
+            // 正則腳本管理按鈕
+            console.log('=== 添加正則腳本管理按鈕監聽器 ===');
+            const scriptsBtn = document.getElementById('regexScriptsBtn');
+            const scriptsModal = document.getElementById('regexScriptsModal');
+            
+            console.log('腳本按鈕:', scriptsBtn);
+            console.log('腳本模態框:', scriptsModal);
+            
+            if (scriptsBtn && scriptsModal) {
+                console.log('✓ 添加腳本管理點擊事件');
+                scriptsBtn.addEventListener('click', function() {
+                    console.log('✓ 腳本管理按鈕被點擊，打開模態框');
+                    scriptsModal.style.display = 'block';
+                    // 如果 renderRegexScripts 函數存在，調用它
+                    if (typeof window.renderRegexScripts === 'function') {
+                        window.renderRegexScripts();
+                    }
+                });
+                
+                // 添加關閉功能
+                const closeScriptsBtns = scriptsModal.querySelectorAll('.close-regex-scripts');
+                closeScriptsBtns.forEach(function(closeBtn) {
+                    closeBtn.addEventListener('click', function() {
+                        scriptsModal.style.display = 'none';
+                    });
+                });
+                
+                // 點擊外部關閉
+                window.addEventListener('click', function(e) {
+                    if (e.target === scriptsModal) {
+                        scriptsModal.style.display = 'none';
+                    }
+                });
+            } else {
+                console.error('✗ 找不到腳本管理按鈕或模態框');
+            }
+        });
+    </script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script>
+        // 瀏覽器 localStorage 存儲
+        const STORAGE_KEY = 'sillytavern_character_data';
+        const AVATAR_KEY = 'sillytavern_avatar_data';
+        
+        // 頁面加載時從瀏覽器加載數據
+        window.addEventListener('load', () => {
+            try {
+                const savedData = localStorage.getItem(STORAGE_KEY);
+                const savedAvatar = localStorage.getItem(AVATAR_KEY);
+                
+                if (savedData) {
+                    const data = JSON.parse(savedData);
+                    Object.assign(characterData, data);
+                    
+                    // 更新表單
+                    if (nameInput) nameInput.value = characterData.name || '';
+                    if (descriptionInput) descriptionInput.value = characterData.description || '';
+                    if (personalityInput) personalityInput.value = characterData.personality || '';
+                    if (scenarioInput) scenarioInput.value = characterData.scenario || '';
+                    if (firstMesInput) firstMesInput.value = characterData.first_mes || '';
+                    if (mesExampleInput) mesExampleInput.value = characterData.mes_example || '';
+                    
+                    if (typeof renderAlternateGreetings === 'function') {
+                        renderAlternateGreetings();
+                    }
+                    
+                    console.log('✓ 從瀏覽器加載數據成功');
+                }
+                
+                if (savedAvatar) {
+                    characterData.avatar = savedAvatar;
+                    if (avatarPreview) {
+                        avatarPreview.innerHTML = `<img src="${savedAvatar}" alt="头像预览" style="max-width: 100%; height: auto; border-radius: 8px;">`;
+                    }
+                }
+                
+                if (typeof updatePreview === 'function') {
+                    updatePreview();
+                }
+            } catch (e) {
+                console.error('加載數據失敗:', e);
+            }
+        });
+        
+        // 保存到瀏覽器
+        function saveToBrowser() {
+            try {
+                const dataToSave = { ...characterData };
+                delete dataToSave.avatar;
+                
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+                
+                if (characterData.avatar) {
+                    localStorage.setItem(AVATAR_KEY, characterData.avatar);
+                }
+                
+                console.log('✓ 數據已保存到瀏覽器');
+            } catch (e) {
+                console.error('保存失敗:', e);
+                if (e.name === 'QuotaExceededError') {
+                    alert('瀏覽器存儲空間不足！請使用較小的頭像圖片。');
+                }
+            }
+        }
+        
+        // 自動保存
+        let saveTimeout;
+        function autoSave() {
+            clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(() => {
+                saveToBrowser();
+            }, 1000);
+        }
+        
+        // 監聽輸入變化
+        document.addEventListener('input', autoSave);
+        document.addEventListener('change', autoSave);
+        
+        // 定期保存
+        setInterval(() => {
+            if (characterData && characterData.name) {
+                saveToBrowser();
+            }
+        }, 10000);
+        
+        // 關閉前保存
+        window.addEventListener('beforeunload', () => {
+            saveToBrowser();
+        });
+        
+        console.log('💾 數據存儲模式：瀏覽器 localStorage');
+        console.log('✓ 每個用戶的數據完全獨立');
+        console.log('✓ 不佔用服務器空間');
+    </script>
+</body>
+
+</html>

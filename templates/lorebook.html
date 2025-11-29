@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<script>
+// 立即應用主題，避免閃爍 - 必須在最前面
+(function() {
+    try {
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        if (savedTheme === 'light') {
+            document.documentElement.className = 'light-theme';
+        }
+    } catch(e) {}
+})();
+</script>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>世界書編輯器 - SillyTavern Lorebook Editor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='theme-handler.js') }}"></script>
+    <script src="{{ url_for('static', filename='storage-manager.js') }}"></script>
+    <style>
+        .lorebook-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: #222222;
+            border-radius: 12px;
+            border: 1px solid #333333;
+        }
+
+        .lorebook-info {
+            flex: 1;
+        }
+
+        .lorebook-info h1 {
+            font-size: 2em;
+            color: #ffffff;
+            margin-bottom: 10px;
+        }
+
+        .lorebook-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .meta-item {
+            background: #1a1a1a;
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 1px solid #333333;
+        }
+
+        .meta-item label {
+            display: block;
+            font-size: 11px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .meta-item input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-size: 14px;
+            padding: 0;
+        }
+
+        .meta-item input:focus {
+            outline: none;
+        }
+
+        .lorebook-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-left: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .lorebook-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .lorebook-actions {
+                margin-left: 0;
+                margin-top: 20px;
+                flex-direction: row;
+            }
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 20px;
+            padding: 20px;
+            background: #1a1a1a;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            border: 1px solid #333333;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stat-icon {
+            font-size: 24px;
+        }
+
+        .stat-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #888;
+            text-decoration: none;
+            margin-bottom: 20px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .back-link:hover {
+            color: #fff;
+            background: #2a2a2a;
+        }
+
+        .search-bar {
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 14px 16px 14px 45px;
+            background: #1a1a1a;
+            border: 1px solid #3a3a3a;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .search-bar input:focus {
+            outline: none;
+            border-color: #555;
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #666;
+            font-size: 18px;
+        }
+
+        /* 亮色模式樣式 */
+        html.light-theme .lorebook-header,
+        body.light-theme .lorebook-header {
+            background: #ffffff !important;
+            border-color: rgba(0, 0, 0, 0.12) !important;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05) !important;
+        }
+
+        html.light-theme .lorebook-info h1,
+        body.light-theme .lorebook-info h1 {
+            color: #1a1a1a !important;
+        }
+
+        html.light-theme .meta-item,
+        body.light-theme .meta-item {
+            background: #f8f8f8 !important;
+            border-color: rgba(0, 0, 0, 0.12) !important;
+        }
+
+        html.light-theme .meta-item label,
+        body.light-theme .meta-item label {
+            color: #666666 !important;
+        }
+
+        html.light-theme .meta-item input,
+        body.light-theme .meta-item input {
+            color: #1a1a1a !important;
+        }
+
+        html.light-theme .stats-bar,
+        body.light-theme .stats-bar {
+            background: #ffffff !important;
+            border-color: rgba(0, 0, 0, 0.12) !important;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05) !important;
+        }
+
+        html.light-theme .stat-label,
+        body.light-theme .stat-label {
+            color: #666666 !important;
+        }
+
+        html.light-theme .stat-value,
+        body.light-theme .stat-value {
+            color: #1a1a1a !important;
+        }
+
+        html.light-theme .search-bar input,
+        body.light-theme .search-bar input {
+            background: #ffffff !important;
+            border-color: rgba(0, 0, 0, 0.12) !important;
+            color: #1a1a1a !important;
+        }
+
+        html.light-theme .search-bar input:focus,
+        body.light-theme .search-bar input:focus {
+            border-color: rgba(102, 126, 234, 0.5) !important;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1) !important;
+        }
+
+        html.light-theme .back-link:hover,
+        body.light-theme .back-link:hover {
+            background: #f0f0f0 !important;
+            color: #1a1a1a !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- 頂部導航欄 -->
+    <nav class="top-nav">
+        <div class="nav-container">
+            <div class="nav-tabs">
+                <a href="/" class="nav-tab">
+                    🏠 首頁
+                </a>
+                <a href="/character-editor" class="nav-tab">
+                    🎭 編輯器
+                </a>
+                <a href="/lorebook" class="nav-tab active">
+                    📚 世界書
+                </a>
+                <a href="/regex" class="nav-tab">
+                    🔧 正則
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="lorebook-header">
+            <div class="lorebook-info">
+                <h1>📚 世界書編輯器</h1>
+                <div class="lorebook-meta">
+                    <div class="meta-item">
+                        <label>世界書名稱</label>
+                        <input type="text" id="lorebookName" placeholder="我的世界書">
+                    </div>
+                    <div class="meta-item">
+                        <label>描述</label>
+                        <input type="text" id="lorebookDescription" placeholder="世界書描述（可選）">
+                    </div>
+                    <div class="meta-item">
+                        <label>掃描深度</label>
+                        <input type="number" id="scanDepth" value="100" min="1">
+                    </div>
+                    <div class="meta-item">
+                        <label>Token 預算</label>
+                        <input type="number" id="tokenBudget" value="2048" min="1">
+                    </div>
+                </div>
+            </div>
+            <div class="lorebook-actions">
+                <button class="btn btn-primary" id="saveLorebookBtn" style="min-width: 140px;">💾 保存世界書</button>
+                <button class="btn btn-primary" id="loadLorebookBtn" style="min-width: 140px;">📂 載入世界書</button>
+            </div>
+        </div>
+
+        <div class="stats-bar">
+            <div class="stat-item">
+                <div class="stat-icon">📝</div>
+                <div class="stat-info">
+                    <div class="stat-label">總條目</div>
+                    <div class="stat-value" id="totalEntries">0</div>
+                </div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-icon">✅</div>
+                <div class="stat-info">
+                    <div class="stat-label">已啟用</div>
+                    <div class="stat-value" id="enabledEntries">0</div>
+                </div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-icon">🔍</div>
+                <div class="stat-info">
+                    <div class="stat-label">使用正則</div>
+                    <div class="stat-value" id="regexEntries">0</div>
+                </div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-icon">🔤</div>
+                <div class="stat-info">
+                    <div class="stat-label">總關鍵詞</div>
+                    <div class="stat-value" id="totalKeywords">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="search-bar">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="搜索條目名稱、關鍵詞或內容...">
+        </div>
+
+        <div class="button-group" style="position: relative; z-index: 2;">
+            <button class="btn btn-secondary" id="addEntryBtn">➕ 新增條目</button>
+            <button class="btn btn-secondary" id="importJsonBtn">📥 導入 JSON</button>
+            <button class="btn btn-secondary" id="exportJsonBtn">📤 導出 JSON</button>
+            <button class="btn btn-secondary" id="importPngBtn">🖼️ 從 PNG 導入</button>
+            <button class="btn btn-danger" id="clearAllBtn">🗑️ 清空全部</button>
+        </div>
+
+        <div id="entriesList" class="entries-list" style="margin-top: 30px;">
+            <div class="empty-state">
+                <p style="font-size: 48px; margin-bottom: 15px;">📚</p>
+                <p style="font-size: 18px; font-weight: 600;">暫無世界書條目</p>
+                <p class="hint">點擊「新增條目」開始創建你的世界設定</p>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" id="importJsonFile" accept=".json" style="display: none;">
+    <input type="file" id="importPngFile" accept=".png" style="display: none;">
+
+    <script src="{{ url_for('static', filename='lorebook.js') }}"></script>
+
+    <style>
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .modal-content {
+            background: #1a1a1a;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            max-width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid #333;
+        }
+
+        .modal-content h2 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            color: #fff;
+        }
+
+        .saved-lorebook-item {
+            background: #222;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .saved-lorebook-item:hover {
+            background: #2a2a2a;
+            border-color: #444;
+        }
+
+        html.light-theme .modal-content,
+        body.light-theme .modal-content {
+            background: #ffffff !important;
+            border-color: rgba(0, 0, 0, 0.12) !important;
+        }
+
+        html.light-theme .modal-content h2,
+        body.light-theme .modal-content h2 {
+            color: #1a1a1a !important;
+        }
+
+        html.light-theme .saved-lorebook-item,
+        body.light-theme .saved-lorebook-item {
+            background: #f8f8f8 !important;
+            border-color: rgba(0, 0, 0, 0.12) !important;
+        }
+
+        html.light-theme .saved-lorebook-item:hover,
+        body.light-theme .saved-lorebook-item:hover {
+            background: #f0f0f0 !important;
+            border-color: rgba(0, 0, 0, 0.2) !important;
+        }
+    </style>
+</body>
+</html>

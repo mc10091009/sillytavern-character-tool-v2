@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<script>
+// 立即應用主題，避免閃爍 - 必須在最前面，在任何 CSS 加載之前
+(function() {
+    try {
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        if (savedTheme === 'light') {
+            document.documentElement.classList.add('light-theme');
+        }
+    } catch(e) {}
+})();
+</script>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SillyTavern 工具集</title>
+    <style>
+        /* 關鍵：在所有其他樣式之前定義主題顏色，避免閃爍 */
+        html {
+            background: #0a0a0a;
+        }
+
+        html.light-theme {
+            background: #ffffff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: #0a0a0a;
+            color: #e0e0e0;
+            min-height: 100vh;
+            transition: none; /* 初始加載時禁用過渡效果 */
+            will-change: background-color, color;
+        }
+
+        html.light-theme body {
+            background: #ffffff;
+            color: #1a1a1a;
+        }
+
+        /* 頁面加載完成後啟用過渡效果 */
+        body.transitions-enabled {
+            transition: background-color 0.2s ease-out, color 0.2s ease-out;
+        }
+
+        /* 優化所有元素的過渡性能 */
+        * {
+            transition-timing-function: ease-out;
+        }
+
+        /* 頂部導航欄 */
+        .top-nav {
+            background: #1a1a1a;
+            border-bottom: 1px solid #2a2a2a;
+            padding: 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        html.light-theme .top-nav {
+            background: #f8f8f8;
+            border-bottom-color: #e0e0e0;
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 0;
+            flex: 1;
+        }
+
+        .nav-tab {
+            padding: 16px 24px;
+            color: #888;
+            text-decoration: none;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        html.light-theme .nav-tab {
+            color: #666666;
+        }
+
+        .nav-tab:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        html.light-theme .nav-tab:hover {
+            color: #1a1a1a;
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        .nav-tab.active {
+            color: #4a9eff;
+            border-bottom-color: #4a9eff;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .theme-toggle-btn {
+            background: transparent;
+            border: 1px solid #333;
+            color: #888;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+
+        .theme-toggle-btn:hover {
+            border-color: #4a9eff;
+            color: #4a9eff;
+        }
+
+        /* 主容器 */
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        /* 頁面標題 */
+        .page-header {
+            margin-bottom: 40px;
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: color 0.3s;
+        }
+
+        html.light-theme .page-title {
+            color: #1a1a1a;
+        }
+
+        .page-subtitle {
+            color: #888;
+            font-size: 16px;
+            transition: color 0.3s;
+        }
+
+        html.light-theme .page-subtitle {
+            color: #666;
+        }
+
+        /* 警告提示 */
+        .alert-box {
+            background: linear-gradient(135deg, #3a3020 0%, #2a2518 100%);
+            border: 1px solid #4a4030;
+            border-left: 4px solid #d4a574;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            transition: all 0.3s;
+        }
+
+        html.light-theme .alert-box {
+            background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+            border-color: #ffb74d;
+            border-left-color: #ff9800;
+        }
+
+        .alert-icon {
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .alert-content {
+            flex: 1;
+        }
+
+        .alert-title {
+            color: #d4a574;
+            font-weight: 600;
+            margin-bottom: 6px;
+            font-size: 16px;
+        }
+
+        html.light-theme .alert-title {
+            color: #ff9800;
+        }
+
+        .alert-text {
+            color: #b8b8b8;
+            font-size: 15px;
+            line-height: 1.7;
+        }
+
+        html.light-theme .alert-text {
+            color: #666666;
+        }
+
+        /* 工具卡片網格 */
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        /* 工具卡片 */
+        .tool-card {
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 24px;
+            cursor: pointer;
+            transition: transform 0.2s ease-out, box-shadow 0.2s ease-out, background-color 0.2s ease-out;
+            position: relative;
+            overflow: hidden;
+            will-change: transform;
+        }
+
+        html.light-theme .tool-card {
+            background: #ffffff;
+            border-color: #e0e0e0;
+        }
+
+        .tool-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #4a9eff, #6b5eff);
+            transform: scaleX(0);
+            transition: transform 0.3s;
+        }
+
+        .tool-card:hover {
+            border-color: #3a3a3a;
+            background: #1f1f1f;
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        html.light-theme .tool-card:hover {
+            border-color: #d0d0d0;
+            background: #f8f8f8;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        }
+
+        .tool-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .tool-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #2a2a2a, #1f1f1f);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 16px;
+            border: 1px solid #333;
+        }
+
+        .tool-card:hover .tool-icon {
+            background: linear-gradient(135deg, #4a9eff, #6b5eff);
+            border-color: #4a9eff;
+        }
+
+        .tool-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+
+        html.light-theme .tool-title {
+            color: #1a1a1a;
+        }
+
+        .tool-description {
+            color: #888;
+            font-size: 15px;
+            line-height: 1.7;
+            margin-bottom: 16px;
+        }
+
+        html.light-theme .tool-description {
+            color: #666666;
+        }
+
+        .tool-badge {
+            display: inline-block;
+            padding: 5px 14px;
+            background: rgba(74, 158, 255, 0.1);
+            border: 1px solid rgba(74, 158, 255, 0.3);
+            border-radius: 12px;
+            color: #4a9eff;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .tool-badge.secondary {
+            background: rgba(107, 94, 255, 0.1);
+            border-color: rgba(107, 94, 255, 0.3);
+            color: #6b5eff;
+        }
+
+        /* 分組標題 */
+        .section-header {
+            margin: 50px 0 20px 0;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #2a2a2a;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: color 0.3s;
+        }
+
+        html.light-theme .section-title {
+            color: #1a1a1a !important;
+        }
+
+        /* 響應式 */
+        @media (max-width: 768px) {
+            .nav-tabs {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .nav-tab {
+                white-space: nowrap;
+            }
+
+            .tools-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .page-title {
+                font-size: 24px;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='sync-styles.css') }}">
+</head>
+<body>
+    <!-- 頂部導航欄 -->
+    <nav class="top-nav">
+        <div class="nav-container">
+            <div class="nav-tabs">
+                <a href="/" class="nav-tab active">
+                    🏠 首頁
+                </a>
+                <a href="/character-editor" class="nav-tab">
+                    🎭 編輯器
+                </a>
+                <a href="/lorebook" class="nav-tab">
+                    📚 世界書
+                </a>
+                <a href="/regex" class="nav-tab">
+                    🔧 正則
+                </a>
+                <a href="#" class="nav-tab" onclick="window.open('https://github.com', '_blank'); return false;">
+                    💻 GitHub
+                </a>
+                <a href="#" class="nav-tab" id="syncNavBtn">
+                    <i class="fas fa-cloud"></i> 同步
+                </a>
+            </div>
+            <div class="nav-right">
+                <button class="theme-toggle-btn" onclick="toggleTheme()">
+                    🌙 深色模式
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主容器 -->
+    <div class="main-container">
+        <!-- 頁面標題 -->
+        <div class="page-header">
+            <h1 class="page-title">
+                <span>🎭</span>
+                SillyTavern 工具集
+            </h1>
+            <p class="page-subtitle">專業的角色卡編輯與管理平台 - 支援多用戶獨立會話</p>
+        </div>
+
+        <!-- 警告提示 -->
+        <div class="alert-box">
+            <div class="alert-icon">💾</div>
+            <div class="alert-content">
+                <div class="alert-title">混合存儲方案（方案 3）</div>
+                <div class="alert-text">
+                    ✅ 默認使用 IndexedDB 本地存儲（快速、隱私、大容量）<br>
+                    ✅ 可選雲端同步功能（跨設備訪問）<br>
+                    ✅ 多用戶獨立會話，數據完全隔離
+                </div>
+            </div>
+        </div>
+
+        <!-- 主要工具 -->
+        <div class="section-header">
+            <h2 class="section-title">✨ 主要工具</h2>
+        </div>
+
+        <div class="tools-grid">
+            <div class="tool-card" onclick="window.location.href='/character-editor'">
+                <div class="tool-icon">🎭</div>
+                <div class="tool-title">角色卡編輯器</div>
+                <div class="tool-description">
+                    創建和編輯 SillyTavern 角色卡，支持 V1/V2/V3 格式，包含完整的角色信息、世界書和正則腳本
+                </div>
+                <span class="tool-badge">主要工具</span>
+            </div>
+
+            <div class="tool-card" onclick="window.location.href='/lorebook'">
+                <div class="tool-icon">📚</div>
+                <div class="tool-title">世界書編輯器</div>
+                <div class="tool-description">
+                    獨立編輯世界書（Lorebook），管理觸發關鍵詞和內容，支持導入/導出 JSON 格式
+                </div>
+                <span class="tool-badge">獨立工具</span>
+            </div>
+
+            <div class="tool-card" onclick="window.location.href='/regex'">
+                <div class="tool-icon">🔧</div>
+                <div class="tool-title">正則腳本編輯器</div>
+                <div class="tool-description">
+                    創建和管理正則表達式腳本，用於文本替換和格式化，支持測試和預覽
+                </div>
+                <span class="tool-badge">獨立工具</span>
+            </div>
+        </div>
+
+        <!-- 調試工具 -->
+        <div class="section-header">
+            <h2 class="section-title">🔧 調試工具</h2>
+        </div>
+
+        <div class="tools-grid">
+            <div class="tool-card" onclick="window.location.href='/test-png'">
+                <div class="tool-icon">🔍</div>
+                <div class="tool-title">PNG 測試工具</div>
+                <div class="tool-description">
+                    分析和驗證角色卡 PNG 文件的內容，檢查數據完整性
+                </div>
+                <span class="tool-badge secondary">調試工具</span>
+            </div>
+
+            <div class="tool-card" onclick="window.location.href='/compare-format'">
+                <div class="tool-icon">⚖️</div>
+                <div class="tool-title">格式對比工具</div>
+                <div class="tool-description">
+                    對比兩個角色卡 PNG 文件的格式差異，幫助排查問題
+                </div>
+                <span class="tool-badge secondary">調試工具</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 主題切換功能
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'dark';
+            const themeBtn = document.querySelector('.theme-toggle-btn');
+            
+            // 更新按鈕文字
+            if (themeBtn) {
+                themeBtn.innerHTML = savedTheme === 'light' ? '☀️ 亮色模式' : '🌙 深色模式';
+            }
+            
+            // 啟用過渡效果（頁面加載完成後）
+            setTimeout(() => {
+                document.body.classList.add('transitions-enabled');
+            }, 100);
+        }
+        
+        function toggleTheme() {
+            const html = document.documentElement;
+            html.classList.toggle('light-theme');
+            const isLight = html.classList.contains('light-theme');
+            const themeBtn = document.querySelector('.theme-toggle-btn');
+            
+            if (isLight) {
+                localStorage.setItem('theme', 'light');
+                if (themeBtn) {
+                    themeBtn.innerHTML = '☀️ 亮色模式';
+                }
+            } else {
+                localStorage.setItem('theme', 'dark');
+                if (themeBtn) {
+                    themeBtn.innerHTML = '🌙 深色模式';
+                }
+            }
+        }
+        
+        // 頁面加載時初始化主題
+        initTheme();
+    </script>
+    
+    <!-- 引入存儲管理器和同步 UI -->
+    <script src="{{ url_for('static', filename='storage-manager.js') }}"></script>
+    <script src="{{ url_for('static', filename='sync-ui.js') }}"></script>
+</body>
+</html>

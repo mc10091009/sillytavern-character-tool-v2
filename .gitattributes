@@ -1,0 +1,26 @@
+# 自動檢測文本文件並標準化換行符
+* text=auto
+
+# 文本文件
+*.md text
+*.py text
+*.js text
+*.css text
+*.html text
+*.json text
+*.txt text
+
+# Windows 批處理文件使用 CRLF
+*.bat text eol=crlf
+
+# Shell 腳本使用 LF
+*.sh text eol=lf
+
+# 二進制文件
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
