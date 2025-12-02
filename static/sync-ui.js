@@ -1,31 +1,45 @@
 /**
- * 雲端同步 UI 組件
+ * 雲端同步 UI 組件 - 支持多種雲端提供者
  */
 
 class SyncUI {
     constructor() {
         this.isOpen = false;
+        this.providers = [];
+        this.selectedProvider = localStorage.getItem('selectedProvider') || 'local';
         this.init();
     }
 
-    init() {
+    async init() {
+        await this.loadProviders();
         this.createSyncButton();
         this.createSyncModal();
     }
 
+    async loadProviders() {
+        try {
+            const response = await fetch('/api/cloud/providers');
+            const data = await response.json();
+            if (data.success) {
+                this.providers = data.providers;
+            }
+        } catch (error) {
+            console.error('載入提供者失敗:', error);
+            this.providers = [{
+                id: 'local',
+                name: '本地同步',
+                description: '數據存儲在服務器本地',
+                icon: '💾',
+                enabled: true
+            }];
+        }
+    }
+
     createSyncButton() {
         // 在導航欄添加同步按鈕
-        const nav = document.querySelector('nav ul');
-        if (nav) {
-            const li = document.createElement('li');
-            li.innerHTML = `
-                <a href="#" id="syncButton" title="雲端同步">
-                    <i class="fas fa-cloud"></i> 同步
-                </a>
-            `;
-            nav.appendChild(li);
-
-            document.getElementById('syncButton').addEventListener('click', (e) => {
+        const syncNavBtn = document.getElementById('syncNavBtn');
+        if (syncNavBtn) {
+            syncNavBtn.addEventListener('click', (e) => {
                 e.preventDefault();
                 this.openModal();
             });
@@ -37,9 +51,15 @@ class SyncUI {
         modal.id = 'syncModal';
         modal.className = 'modal';
         modal.innerHTML = `
-            <div class="modal-content">
+            <div class="modal-content" style="max-width: 700px;">
                 <span class="close">&times;</span>
                 <h2><i class="fas fa-cloud"></i> 雲端同步</h2>
+                
+                <!-- 提供者選擇 -->
+                <div class="provider-selection" style="margin-bottom: 25px;">
+                    <h3 style="margin-bottom: 15px; font-size: 16px;">選擇同步方式</h3>
+                    <div id="providerList" class="provider-list"></div>
+                </div>
                 
                 <div id="syncStatus" class="sync-status">
                     <div class="status-item">

@@ -555,16 +555,25 @@ if (importBtn) {
 importFile.addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (file) {
-        console.log('开始导入文件:', file.name, '大小:', file.size);
+        console.log('开始导入文件:', file.name, '大小:', file.size, '类型:', file.type);
 
         try {
-            const arrayBuffer = await file.arrayBuffer();
-            const uint8Array = new Uint8Array(arrayBuffer);
+            let characterCard = null;
 
-            console.log('文件读取完成，开始提取数据...');
-
-            // 提取 chara 数据
-            const characterCard = await extractCharaData(uint8Array);
+            // 检查文件类型
+            if (file.type === 'application/json' || file.name.endsWith('.json')) {
+                // JSON 文件 - 直接读取并解析
+                console.log('检测到 JSON 文件，直接解析...');
+                const text = await file.text();
+                characterCard = JSON.parse(text);
+                console.log('✓ JSON 文件解析成功');
+            } else {
+                // PNG 文件 - 从 tEXt chunk 提取数据
+                console.log('检测到 PNG 文件，从元数据提取...');
+                const arrayBuffer = await file.arrayBuffer();
+                const uint8Array = new Uint8Array(arrayBuffer);
+                characterCard = await extractCharaData(uint8Array);
+            }
 
             if (characterCard) {
                 console.log('成功提取角色卡数据:', characterCard);

@@ -17,9 +17,11 @@ import secrets
 import struct
 import zlib
 from database import Database
+from cloud_sync import CloudSyncManager
 
 app = Flask(__name__)
 db = Database()
+cloud_manager = CloudSyncManager()
 
 # 配置
 app.config['SECRET_KEY'] = secrets.token_hex(32)
@@ -342,15 +344,146 @@ def sync_clear():
     try:
         data = request.json
         user_id = data.get('userId')
+        provider_type = data.get('provider', 'local')
         
         if not user_id:
             return jsonify({'error': '缺少用戶 ID'}), 400
         
-        db.clear_user_data(user_id)
+        if provider_type == 'local':
+            db.clear_user_data(user_id)
+        else:
+            provider = cloud_manager.get_provider(provider_type)
+            if not provider:
+                return jsonify({'error': f'不支持的提供者: {provider_type}'}), 400
+            provider.clear(user_id)
         
         return jsonify({
             'success': True,
             'message': '雲端數據已清空'
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/cloud/providers', methods=['GET'])
+def get_cloud_providers():
+    """獲取可用的雲端提供者"""
+    try:
+        providers = [
+            {
+                'id': 'local',
+                'name': '本地同步',
+                'description': '數據存儲在服務器本地 SQLite 數據庫',
+                'icon': '💾',
+                'enabled': True
+            }
+        ]
+        
+        # 檢查 GCS
+        if 'gcs' in cloud_manager.providers:
+            providers.append({
+                'id': 'gcs',
+                'name': 'Google Cloud Storage',
+                'description': '使用 Google Cloud Storage 存儲文件',
+                'icon': '☁️',
+                'enabled': True
+            })
+        
+        # 檢查 Firestore
+        if 'firestore' in cloud_manager.providers:
+            providers.append({
+                'id': 'firestore',
+                'name': 'Google Firestore',
+                'description': '使用 Google Firestore 實時數據庫',
+                'icon': '🔥',
+                'enabled': True
+            })
+        
+        return jsonify({
+            'success': True,
+            'providers': providers
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/cloud/upload', methods=['POST'])
+def cloud_upload():
+    """上傳到指定雲端提供者"""
+    try:
+        data = request.json
+        user_id = data.get('userId')
+        provider_type = data.get('provider', 'local')
+        sync_data = data.get('data')
+        
+        if not user_id or not sync_data:
+            return jsonify({'error': '缺少必要參數'}), 400
+        
+        if provider_type == 'local':
+            results = db.sync_upload(user_id, sync_data)
+        else:
+            provider = cloud_manager.get_provider(provider_type)
+            if not provider:
+                return jsonify({'error': f'不支持的提供者: {provider_type}'}), 400
+            results = provider.upload(user_id, sync_data)
+        
+        return jsonify({
+            'success': True,
+            'results': results
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/cloud/download', methods=['POST'])
+def cloud_download():
+    """從指定雲端提供者下載"""
+    try:
+        data = request.json
+        user_id = data.get('userId')
+        provider_type = data.get('provider', 'local')
+        
+        if not user_id:
+            return jsonify({'error': '缺少用戶 ID'}), 400
+        
+        if provider_type == 'local':
+            sync_data = db.sync_download(user_id)
+        else:
+            provider = cloud_manager.get_provider(provider_type)
+            if not provider:
+                return jsonify({'error': f'不支持的提供者: {provider_type}'}), 400
+            sync_data = provider.download(user_id)
+        
+        return jsonify({
+            'success': True,
+            'data': sync_data
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/cloud/status', methods=['POST'])
+def cloud_status():
+    """獲取指定雲端提供者的狀態"""
+    try:
+        data = request.json
+        user_id = data.get('userId')
+        provider_type = data.get('provider', 'local')
+        
+        if not user_id:
+            return jsonify({'error': '缺少用戶 ID'}), 400
+        
+        if provider_type == 'local':
+            status = db.get_sync_status(user_id)
+        else:
+            provider = cloud_manager.get_provider(provider_type)
+            if not provider:
+                return jsonify({'error': f'不支持的提供者: {provider_type}'}), 400
+            status = provider.get_status(user_id)
+        
+        return jsonify({
+            'success': True,
+            'status': status or {
+                'characters': 0,
+                'lorebooks': 0,
+                'lastSync': None
+            }
         })
     except Exception as e:
         return jsonify({'error': str(e)}), 500

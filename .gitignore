@@ -34,3 +34,8 @@ Thumbs.db
 # 備份文件
 *.bak
 *.backup
+
+# 雲端同步配置和憑證
+cloud_config.json
+*-credentials.json
+*.json.key
